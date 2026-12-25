@@ -19,10 +19,10 @@
 
 在 macOS 或 Linux 上准备 Bash、Git、zip、OpenSSL 和 JDK 17。安装 [Android SDK 命令行工具](https://developer.android.com/studio?hl=zh-cn#command-tools) 或 Android Studio。在 SDK 管理器中安装 Android SDK Platform 35、Build Tools 35.0.0 和 Platform Tools。如果使用命令行安装，请将下方的 SDK 路径替换为本机实际路径，然后运行 [sdkmanager](https://developer.android.com/tools/sdkmanager?hl=zh-cn)。
 
-可以下载项目 ZIP 并解压，也可以在 GitHub 的 **Code** 菜单中复制克隆地址，替换下方的 `REPOSITORY_URL`。后续命令均在包含本文件的项目根目录执行。
+可以下载项目 ZIP 并解压，也可以使用下方的 Git 命令克隆仓库。后续命令均在包含本文件的项目根目录执行。
 
 ```bash
-git clone REPOSITORY_URL android-tv-launcher-web-remote
+git clone https://github.com/haohanshi/android-tv-launcher-web-remote.git
 cd android-tv-launcher-web-remote
 ```
 

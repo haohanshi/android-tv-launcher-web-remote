@@ -19,10 +19,10 @@ Qing TV replaces the Android TV home screen with a small, ad-free launcher in Si
 
 Use macOS or Linux with Bash, Git, zip, OpenSSL and JDK 17. Install the [Android SDK command-line tools](https://developer.android.com/studio#command-tools) or Android Studio. In SDK Manager install Android SDK Platform 35, Build Tools 35.0.0 and Platform Tools. For the command-line route, set the SDK path below to your actual SDK directory and use [sdkmanager](https://developer.android.com/tools/sdkmanager).
 
-Download the project as a ZIP and extract it, or copy the clone URL from GitHub’s **Code** menu. Run the remaining commands from the folder containing this README.
+Download the project as a ZIP and extract it, or clone the repository with Git. Run the remaining commands from the folder containing this README.
 
 ```bash
-git clone REPOSITORY_URL android-tv-launcher-web-remote
+git clone https://github.com/haohanshi/android-tv-launcher-web-remote.git
 cd android-tv-launcher-web-remote
 ```
 
