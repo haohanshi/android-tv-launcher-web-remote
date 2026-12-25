@@ -1,58 +1,122 @@
 # Qing TV · 清简桌面
 
-An ad-free Simplified Chinese home screen and browser remote for a Coocaa TV running Android 12 on the HiSilicon Hi3751V350 platform. The TV hosts the web page on its own local network. No desktop service is needed.
+**English** · [简体中文](README.zh-CN.md)
 
-## Project map
+Qing TV replaces the Android TV home screen with a small, ad-free launcher in Simplified Chinese. It serves a paired remote control from the TV itself. A phone or computer on the same trusted network can adjust volume, switch inputs and open apps through a browser. The computer used for installation can disconnect afterward.
 
-| Folder | Contents | Output |
-| --- | --- | --- |
-| [launcher](launcher) | Android home screen, input picker, pairing screen and foreground HTTP service | QingHome.apk |
-| [launcher/assets](launcher/assets) | Chinese HTML, CSS and JavaScript served directly by the TV | Bundled in QingHome |
-| [shortcut](shortcut) | Optional app-drawer shortcut that opens the launcher's pairing screen | QingRemote.apk |
-| [scripts](scripts) | Offline build script for both apps | |
-| [tests](tests) | Browser simulation and optional live checks | |
+| Component | Purpose |
+| --- | --- |
+| [QingHome 1.6](launcher) | Required. Home screen, source picker, pairing screen and web server |
+| [Web interface](launcher/assets/index.html) | Chinese remote packaged inside QingHome |
+| [QingRemote 0.3](shortcut) | Optional app drawer shortcut to QingHome’s pairing screen |
+| [Build tools](scripts) · [Tests](tests) | Local APK builds and remote checks |
 
-The current APKs are QingHome 1.6 and QingRemote 0.3. Earlier source snapshots are preserved as import commits. The original standalone remote became a shortcut when the TV firmware repeatedly stopped standalone apps. The latest launcher contains the whole web service.
+**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. The arrows work in Qing TV’s own screens. Deep standby stops network access.
 
-## Build
+**Network privacy.** Use only on a trusted private LAN. The server uses plain HTTP on port 8080. Pairing codes and control tokens can be observed by someone able to read the traffic. Never forward this port or ADB to the internet. The service starts by default and requests startup after boot. See [pairing and revocation](#pairing) to turn it off.
 
-Use Bash, JDK 17, zip, Android SDK Platform 35 and Build Tools 35.0.0. Start in the repository root.
+## 1. Prepare the build tools
 
-```sh
-export ANDROID_HOME="/path/to/android-sdk"
-./scripts/build.sh
-node tests/remote.cjs
+Use macOS or Linux with Bash, Git, zip, OpenSSL and JDK 17. Install the [Android SDK command-line tools](https://developer.android.com/studio#command-tools) or Android Studio. In SDK Manager install Android SDK Platform 35, Build Tools 35.0.0 and Platform Tools. For the command-line route, set the SDK path below to your actual SDK directory and use [sdkmanager](https://developer.android.com/tools/sdkmanager).
+
+Download the project as a ZIP and extract it, or copy the clone URL from GitHub’s **Code** menu. Run the remaining commands from the folder containing this README.
+
+```bash
+git clone REPOSITORY_URL qing-tv
+cd qing-tv
 ```
 
-The script uses the JDK on PATH or in JAVA_HOME. For an unpacked SDK, set ANDROID_JAR to the absolute path of android.jar and BUILD_TOOLS_DIR to the directory containing d8, aapt2, zipalign and apksigner. OUTPUT_DIR defaults to build/. The Node test requires Node 18 or later. Neither command contacts a TV.
+```bash
+export ANDROID_HOME="/absolute/path/to/Android/sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+java -version
+javac -version
+adb version
+```
 
-By default the build creates unsigned APKs. To sign them, set these environment variables to absolute file paths before building.
+Review the SDK license prompts. If multiple JDKs are installed, set `JAVA_HOME` to JDK 17. For a custom SDK layout, set `ANDROID_JAR` to the absolute path of android.jar and `BUILD_TOOLS_DIR` to the folder with d8, aapt2, zipalign and apksigner. Use the same terminal for the next steps.
 
-| APK | Keystore | File containing its password |
-| --- | --- | --- |
-| QingHome | HOME_KEYSTORE | HOME_PASS_FILE |
-| QingRemote | REMOTE_KEYSTORE | REMOTE_PASS_FILE |
+## 2. Build and sign
 
-Keep both signing identities and password files backed up separately. Android requires the original signing identity for an in-place update. The script assumes the key and keystore use the same password. An unsigned APK cannot be installed.
+To check compilation without keys, run `./scripts/build.sh`. This produces two `*-unsigned.apk` files. Installing on a TV requires signed APKs.
 
-## Run on a TV
+**First build only.** If you already maintain an installation, reuse its original signing keys. For a new installation, choose a new folder outside the repository under an existing private directory. The following creates two keystores and two matching password files. The script refuses to overwrite an existing folder.
 
-Keep a working fallback launcher available. On a test TV with an authorized ADB connection, install the signed launcher first. The shortcut is optional.
+```bash
+export KEY_DIR="$HOME/.qing-tv-signing"
+./scripts/create-keys.sh "$KEY_DIR"
+```
 
-```sh
+Back up all four files securely. Anyone with the keys and passwords can sign updates. Keep them out of Git, issue reports and release uploads. Read [Android app signing](https://developer.android.com/studio/publish/app-signing) before distributing builds.
+
+**Every signed build.** Set the paths to your own signing files. If you use an existing keystore, its key and store passwords must match for this script.
+
+```bash
+export KEY_DIR="$HOME/.qing-tv-signing"
+export HOME_KEYSTORE="$KEY_DIR/home.p12"
+export HOME_PASS_FILE="$KEY_DIR/home.pass"
+export REMOTE_KEYSTORE="$KEY_DIR/remote.p12"
+export REMOTE_PASS_FILE="$KEY_DIR/remote.pass"
+./scripts/build.sh
+```
+
+Look for two `Verified` lines from the [APK signing check](https://developer.android.com/tools/apksigner). The outputs are `build/QingHome.apk` and `build/QingRemote.apk`. The build runs offline after the dependencies are installed. Set `OUTPUT_DIR` to change the destination.
+
+## 3. Connect and install
+
+Keep the original launcher enabled and a working remote available. Use a TV you own or administer. Enable developer options and the TV’s supported debugging method. Follow [Android’s ADB guide](https://developer.android.com/tools/adb). For wireless pairing, replace the placeholders with the addresses and ports displayed by the TV. The pairing and connection ports may differ. Skip the first two commands if USB debugging is already authorized or the TV is connected.
+
+```bash
+adb pair TV_IP:PAIRING_PORT
+adb connect TV_IP:CONNECTION_PORT
+adb devices -l
+```
+
+Enter the code at the prompt. Confirm the intended TV shows `device`. If it shows `unauthorized`, approve the computer on the TV. If several devices are listed, add `-s SERIAL` after `adb` in each command below. Some TV firmware lacks wireless pairing. Use a manufacturer-supported installation option in that case.
+
+```bash
 adb install -r build/QingHome.apk
 adb install -r build/QingRemote.apk
 adb shell am start -n local.qing.tvhome/.Remote
 ```
 
-Use Android's Home chooser to select 清简桌面. The launcher starts the remote when enabled and registers for boot and package updates. Firmware behavior can vary. To stop it and revoke all pairings, choose **关闭并清除配对** on the TV.
+The second install is optional. Each installation should print `Success`. Test the pairing screen and use Home to choose **清简桌面**. Only make it permanent after confirming the launcher works. On devices without a chooser, look under Settings → Apps → Default apps → Home. Disable debugging afterward if you no longer need it.
 
-Open **网页遥控器** on the TV. Enter the displayed HTTP address in a browser on the same trusted LAN, then enter the six-digit code. During playback, **在电视上显示配对码** requests a temporary on-screen code without opening the pairing activity. The temporary code expires after 90 seconds or one successful use. The browser stores its pairing locally. Traffic uses plain HTTP on port 8080. Keep it on a trusted network and do not expose it to the internet.
+<a id="pairing"></a>
+## 4. Pair a browser
 
-## Verification and limitations
+1. Connect the TV and browser to the same trusted LAN. Ethernet and Wi-Fi can be combined if the router allows communication between them.
+2. Open **网页遥控器** on the TV. If disabled, choose **启动服务**. Open the exact address shown, such as `http://TV_IP:8080/`, in a modern browser.
+3. Enter the six-digit TV code and press **连接电视**. During playback, press **在电视上显示配对码** in the browser to display a temporary code without leaving the current app. The temporary code is valid for up to 90 seconds and one successful pairing.
+4. Check the displayed volume. Choose **信号源** to select an input. **苹果投屏** opens [AirShow](https://github.com/omerekelly/airshow) if installed separately. No third-party APKs are included.
+5. Keep using the same browser profile and address to reconnect. **退出本机** forgets the pairing in that browser only. **关闭并清除配对** on the TV stops the server and revokes all pairings. Restart with **启动服务**.
 
-- Run `python3 tests/smoke.py TV_IP` to check the page and unpaired access. The optional paired test only reads volume. It does not change inputs or start playback.
-- Test the arrows on the launcher, app list and pairing screen. They cannot control arbitrary third-party app screens.
-- **信号源** uses HiSilicon's TV activity and model-specific source IDs. HDMI 1 and 2 were verified on this TV. Check AV inputs and media behavior on other hardware before relying on them.
-- **苹果投屏** opens the separately installed AirShow app. The repository does not include third-party APKs or firmware.
-- Deep standby disconnects networking. The web remote cannot wake this TV in that mode.
+## 5. Test and troubleshoot
+
+```bash
+node tests/remote.cjs
+python3 tests/smoke.py TV_IP
+```
+
+Node.js 18+ runs a browser simulation without a TV. The optional Python 3 test takes the TV’s private IPv4 address without a port. It checks page access and rejection of unpaired requests. Press Enter to skip the paired volume read. Neither test switches inputs.
+
+| Symptom | What to check |
+| --- | --- |
+| Browser cannot connect | Wake the TV, reopen 网页遥控器 and check the address. The service looks for a private IPv4 address on eth0 or wlan0. Check guest-network isolation. |
+| Pairing fails | Check the current code. Wait 30 seconds after five failed attempts. Allow local storage and avoid private browsing for persistent pairing. |
+| Input or casting shortcut fails | Check the target app and [device-specific input IDs](launcher/Home.java). Other brands may use different activities. |
+| Update fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE | Rebuild with the original signing identity. Uninstalling loses app data and pairing state. |
+
+## 6. Update or uninstall
+
+For an update, keep the same signing identities and repeat the signed build and install steps. To remove Qing TV, first select the original home app and verify Home still works. Stop the remote and clear pairings. Remove the shortcut only if installed.
+
+```bash
+adb uninstall local.qing.web
+adb uninstall local.qing.tvhome
+```
+
+## Contributing safely
+
+Before sharing a change, review `git diff --cached` and `git log --format=fuller`. Check your Git author identity and use a public-safe address. Omit real network addresses, codes, access tokens, private keys, device IDs and unredacted screenshots or logs. Include Android version, expected behavior and reproduction steps in bug reports.
