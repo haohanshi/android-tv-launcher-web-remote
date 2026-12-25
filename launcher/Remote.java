@@ -168,7 +168,11 @@ public class Remote extends Activity {
     case "/back":return navigate(4);
     case "/up":case "/down":case "/mute":
      audio.adjustStreamVolume(music,path.equals("/up")?1:path.equals("/down")?-1:AudioManager.ADJUST_TOGGLE_MUTE,AudioManager.FLAG_SHOW_UI);Thread.sleep(150);break;
-    case "/home":case "/air":case "/tv":
+    case "/tv":startActivity(new Intent(this,Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("picker",true));return "请用上下键选择信号源";
+    case "/source0":case "/source1":case "/source2":case "/source3":case "/source4":
+     int idx=path.charAt(7)-48;
+     try{startActivity(Home.source(idx));return "已发送切换请求 · "+Home.inputs[idx];}catch(Exception ex){return "无法切换信号源";}
+    case "/home":case "/air":
      Intent i=path.equals("/home")?new Intent(this,Home.class):getPackageManager().getLaunchIntentForPackage(path.equals("/air")?"app.airshow.tv":"com.hisilicon.tvui");
      if(i==null)return "无法打开应用";
      startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return "已发送打开请求";

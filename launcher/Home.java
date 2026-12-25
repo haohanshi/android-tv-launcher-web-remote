@@ -11,7 +11,7 @@ import java.util.*;
 
 public class Home extends Activity {
  FrameLayout root;float scale;View first;
- String[] names={"电视信号","苹果投屏","文件管理","系统设置","网页遥控器","网络媒体","应用商店","全部应用"};
+ String[] names={"信号源","苹果投屏","文件管理","系统设置","网页遥控器","网络媒体","应用商店","全部应用"};
  String[] packages={"com.hisilicon.tvui","app.airshow.tv","com.hisilicon.explorer","com.android.tv.settings","local.qing.web","com.hisilicon.dlna.dmp","com.dangbei.mimir.lightos.appstore",""};
  int[] colors={0xff235e68,0xff305284,0xff725433,0xff4a5069,0xff24605b,0xff393e60,0xff493e59,0xff293e4b};
  int dp(float n){return Math.round(n*scale);}
@@ -25,9 +25,25 @@ public class Home extends Activity {
  label("我的电视",82,65,350,62,41,Color.WHITE);
  TextClock clock=new TextClock(this);text(clock,32,Color.WHITE);clock.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);clock.setFormat12Hour("HH:mm");clock.setFormat24Hour("HH:mm");put(clock,1020,64,178,62);
  TextClock date=new TextClock(this);text(date,19,0xffacc6cc);date.setFormat12Hour("M月d日  EEEE");date.setFormat24Hour("M月d日  EEEE");date.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);put(date,720,68,354,56);
- for(int i:new int[]{0,1,4,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==7)apps();else if(n==4)startActivity(new Intent(this,Remote.class));else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==4?0:i==7?3:i-1)*284,386,264,176);if(i==0)first=tile;}
+ for(int i:new int[]{0,1,4,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==0)sources();else if(n==7)apps();else if(n==4)startActivity(new Intent(this,Remote.class));else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==4?0:i==7?3:i-1)*284,386,264,176);if(i==0)first=tile;}
  label("方向键选择     ·     确认键打开",82,600,700,50,18,0xffabc1ca);
  first.requestFocus();
+ checkPicker(getIntent());
+ }
+ void checkPicker(Intent i){if(i.getBooleanExtra("picker",false)){i.removeExtra("picker");root.post(this::sources);}}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);checkPicker(i);}
+ static final String[] inputs={"HDMI 1（高清 1）","HDMI 2（高清 2）","AV 1（视频 1）","AV 2（视频 2）","多媒体"};
+ static Intent source(int index){
+  int id=new int[]{9,10,3,4,13}[index];
+  Intent i=new Intent().setFlags(0x10030000).putExtra("SourceName",id);
+  if(id==13)return i.setClassName("com.hisilicon.explorer","com.hisilicon.explorer.activity.TabBarExample");
+  return i.setClassName("com.hisilicon.tvui","com.hisilicon.tvui.MainActivity");
+ }
+ void sources(){
+  if(dialog!=null&&dialog.isShowing())dialog.dismiss();
+  dialog=new AlertDialog.Builder(this).setTitle("选择信号源").setItems(inputs,(d,k)->{
+   try{startActivity(source(k));}catch(Exception e){Toast.makeText(this,"无法切换信号源",Toast.LENGTH_SHORT).show();}
+  }).show();
  }
  AlertDialog dialog;
  static Home visible;
@@ -71,7 +87,7 @@ public class Home extends Activity {
  protected void onFocusChanged(boolean f,int d,Rect r){super.onFocusChanged(f,d,r);invalidate();}
  protected void onDraw(Canvas c){
  c.scale(scale,scale);boolean f=isFocused();p.setStyle(Paint.Style.FILL);p.setColor(f?0xffd3f7ed:colors[n]);box(c,1,1,getWidth()/scale-2,getHeight()/scale-2,18);
- p.setColor(f?0xff102e32:0xffffffff);p.setTextSize(n<2?30:25);c.drawText(names[n],26,n<2?154:140,p);if(n<2){p.setTextSize(18);p.setTextAlign(Paint.Align.RIGHT);c.drawText(n==0?"HDMI":"AirShow",517,152,p);p.setTextAlign(Paint.Align.LEFT);}
+ p.setColor(f?0xff102e32:0xffffffff);p.setTextSize(n<2?30:25);c.drawText(names[n],26,n<2?154:140,p);if(n<2){p.setTextSize(18);p.setTextAlign(Paint.Align.RIGHT);c.drawText(n==0?"HDMI / AV":"AirShow",517,152,p);p.setTextAlign(Paint.Align.LEFT);}
  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.5f);c.translate(28,30);
  switch(n){
  case 0:box(c,0,2,49,33,5);line(c,15,43,34,43);break;
