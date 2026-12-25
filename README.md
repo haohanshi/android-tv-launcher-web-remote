@@ -1,4 +1,4 @@
-# Qing TV · 清简桌面
+# Qing TV · Android TV Launcher & Web Remote
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -22,8 +22,8 @@ Use macOS or Linux with Bash, Git, zip, OpenSSL and JDK 17. Install the [Android
 Download the project as a ZIP and extract it, or copy the clone URL from GitHub’s **Code** menu. Run the remaining commands from the folder containing this README.
 
 ```bash
-git clone REPOSITORY_URL qing-tv
-cd qing-tv
+git clone REPOSITORY_URL android-tv-launcher-web-remote
+cd android-tv-launcher-web-remote
 ```
 
 ```bash

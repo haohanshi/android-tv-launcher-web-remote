@@ -1,4 +1,4 @@
-# 清简桌面 · Qing TV
+# 清简桌面 · Android 电视桌面与网页遥控器
 
 [English](README.md) · **简体中文**
 
@@ -22,8 +22,8 @@
 可以下载项目 ZIP 并解压，也可以在 GitHub 的 **Code** 菜单中复制克隆地址，替换下方的 `REPOSITORY_URL`。后续命令均在包含本文件的项目根目录执行。
 
 ```bash
-git clone REPOSITORY_URL qing-tv
-cd qing-tv
+git clone REPOSITORY_URL android-tv-launcher-web-remote
+cd android-tv-launcher-web-remote
 ```
 
 ```bash
