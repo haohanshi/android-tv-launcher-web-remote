@@ -16,6 +16,7 @@ public class Remote extends Activity {
  static volatile String address="",pin="",status="正在连接…";
  static volatile boolean active;
  static volatile long generation;
+ static volatile Remote visible;
  Handler h=new Handler(Looper.getMainLooper());
  TextView title,where,number; Button toggle;
  TextView label(LinearLayout p,int size,int color,int height){
@@ -29,15 +30,15 @@ public class Remote extends Activity {
   number=label(p,46,0xffabf4dc,96);
   label(p,18,0xffb0c4ce,56).setText("仅限可信局域网   ·   返回桌面后仍可使用");
   LinearLayout row=new LinearLayout(this);p.addView(row);
-  Button back=new Button(this);back.setText("返回桌面");back.setOnClickListener(v->finish());row.addView(back,205,64);
+  Button back=new Button(this);back.setText("返回桌面");back.setOnClickListener(v->{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));finish();});row.addView(back,205,64);
   toggle=new Button(this);row.addView(toggle,205,64);toggle.setOnClickListener(v->{if(active)stopService(new Intent(this,Server.class));else begin();});
   back.requestFocus();begin();
  }
  Runnable tick=new Runnable(){public void run(){
  if(!title.getText().toString().equals(status))title.setText(status);if(!where.getText().toString().equals(address))where.setText(address);String code=pin.isEmpty()?"":"配对码   "+pin;if(!number.getText().toString().equals(code))number.setText(code);
  String btn=active?"关闭服务":"启动服务";if(!toggle.getText().toString().equals(btn))toggle.setText(btn);h.postDelayed(this,650);}};
- public void onResume(){super.onResume();h.post(tick);}
- public void onPause(){h.removeCallbacks(tick);super.onPause();}
+ public void onResume(){super.onResume();visible=this;h.post(tick);}
+ public void onPause(){visible=null;h.removeCallbacks(tick);super.onPause();}
  public static class Server extends Service {
   ServerSocket sock; SecureRandom random=new SecureRandom();
   ThreadPoolExecutor pool=new ThreadPoolExecutor(3,3,10,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(8));
@@ -100,9 +101,31 @@ public class Remote extends Activity {
     send(s,200,action(req[1]));
    }catch(Exception ignored){}
   }
+  String navigate(int k)throws Exception{
+   CountDownLatch done=new CountDownLatch(1);String[] result={"请先返回桌面"};
+   new Handler(Looper.getMainLooper()).post(()->{
+    Remote r=visible;
+    if(r!=null&&r.hasWindowFocus()){
+     View f=r.getCurrentFocus();
+     if(k==4)r.finish();
+     else if(f!=null&&k==23)f.performClick();
+     else if(f!=null){View next=f.focusSearch(new int[]{View.FOCUS_UP,View.FOCUS_DOWN,View.FOCUS_LEFT,View.FOCUS_RIGHT}[k-19]);if(next!=null)next.requestFocus();}
+     result[0]="已连接";done.countDown();return;
+    }
+    sendOrderedBroadcast(new Intent("local.qing.web.KEY").setPackage("local.qing.tvhome").putExtra("key",k),null,
+     new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(getResultCode()==1)result[0]="已连接";done.countDown();}},null,0,null,null);
+   });
+   done.await(1500,TimeUnit.MILLISECONDS);return result[0];
+  }
   synchronized String action(String path)throws Exception{
    int music=AudioManager.STREAM_MUSIC;
    switch(path){
+    case "/nav-up":return navigate(19);
+    case "/nav-down":return navigate(20);
+    case "/nav-left":return navigate(21);
+    case "/nav-right":return navigate(22);
+    case "/ok":return navigate(23);
+    case "/back":return navigate(4);
     case "/up":case "/down":case "/mute":
      audio.adjustStreamVolume(music,path.equals("/up")?1:path.equals("/down")?-1:AudioManager.ADJUST_TOGGLE_MUTE,AudioManager.FLAG_SHOW_UI);Thread.sleep(150);break;
     case "/home":case "/air":case "/tv":

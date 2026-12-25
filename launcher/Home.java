@@ -11,9 +11,9 @@ import java.util.*;
 
 public class Home extends Activity {
  FrameLayout root;float scale;View first;
- String[] names={"电视信号","苹果投屏","文件管理","系统设置","优酷视频","网络媒体","应用商店","全部应用"};
- String[] packages={"com.hisilicon.tvui","app.airshow.tv","com.hisilicon.explorer","com.android.tv.settings","com.cibn.tv","com.hisilicon.dlna.dmp","com.dangbei.mimir.lightos.appstore",""};
- int[] colors={0xff235e68,0xff305284,0xff725433,0xff4a5069,0xff284b60,0xff393e60,0xff493e59,0xff293e4b};
+ String[] names={"电视信号","苹果投屏","文件管理","系统设置","网页遥控器","网络媒体","应用商店","全部应用"};
+ String[] packages={"com.hisilicon.tvui","app.airshow.tv","com.hisilicon.explorer","com.android.tv.settings","local.qing.web","com.hisilicon.dlna.dmp","com.dangbei.mimir.lightos.appstore",""};
+ int[] colors={0xff235e68,0xff305284,0xff725433,0xff4a5069,0xff24605b,0xff393e60,0xff493e59,0xff293e4b};
  int dp(float n){return Math.round(n*scale);}
  void put(View v,int x,int y,int w,int h){
  FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(w),dp(h));p.leftMargin=dp(x);p.topMargin=dp(y);root.addView(v,p);}
@@ -25,10 +25,32 @@ public class Home extends Activity {
  label("我的电视",82,65,350,62,41,Color.WHITE);
  TextClock clock=new TextClock(this);text(clock,32,Color.WHITE);clock.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);clock.setFormat12Hour("HH:mm");clock.setFormat24Hour("HH:mm");put(clock,1020,64,178,62);
  TextClock date=new TextClock(this);text(date,19,0xffacc6cc);date.setFormat12Hour("M月d日  EEEE");date.setFormat24Hour("M月d日  EEEE");date.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);put(date,720,68,354,56);
- for(int i:new int[]{0,1,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==7)apps();else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==7?2:i-2)*379,386,358,176);if(i==0)first=tile;}
+ for(int i:new int[]{0,1,4,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==7)apps();else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==4?0:i==7?3:i-1)*284,386,264,176);if(i==0)first=tile;}
  label("方向键选择     ·     确认键打开",82,600,700,50,18,0xffabc1ca);
  first.requestFocus();
  }
+ AlertDialog dialog;
+ BroadcastReceiver nav=new BroadcastReceiver(){ public void onReceive(Context context,Intent intent){
+  int k=intent.getIntExtra("key",0);
+  if(k!=4&&(k<19||k>23))return;
+  if(dialog!=null&&dialog.isShowing()){
+   if(k==4)dialog.dismiss();
+   else {
+    ListView l=dialog.getListView();int pos=Math.max(0,l.getSelectedItemPosition());
+    if(k==23)l.performItemClick(l.getSelectedView(),pos,l.getItemIdAtPosition(pos));
+    else if(k==19||k==20)l.setSelection(Math.max(0,Math.min(l.getCount()-1,pos+(k==19?-1:1))));
+   }
+   setResultCode(1);return;
+  }
+  if(!hasWindowFocus())return;
+  View f=getCurrentFocus();
+  if(k==4||f==null)first.requestFocus();
+  else if(k==23)f.performClick();
+  else {View next=f.focusSearch(new int[]{View.FOCUS_UP,View.FOCUS_DOWN,View.FOCUS_LEFT,View.FOCUS_RIGHT}[k-19]);if(next!=null)next.requestFocus();}
+  setResultCode(1);
+ }};
+ public void onResume(){super.onResume();registerReceiver(nav,new IntentFilter("local.qing.web.KEY"),"local.qing.web.NAV",null);}
+ public void onPause(){unregisterReceiver(nav);super.onPause();}
  public void onBackPressed(){first.requestFocus();}
  void launch(String pkg){
  try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)i=getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
@@ -40,7 +62,7 @@ public class Home extends Activity {
  for(ResolveInfo r:getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat),0)){
  String id=r.activityInfo.packageName;if(id.equals("com.android.traceur"))continue;
  list.put(id.equals("com.dangbei.mimir.lightos.launcher")?"原版桌面":r.loadLabel(getPackageManager()).toString(),id);}
- String[] a=list.keySet().toArray(new String[0]);new AlertDialog.Builder(this).setTitle("全部应用").setItems(a,(d,k)->launch(list.get(a[k]))).show();}
+ String[] a=list.keySet().toArray(new String[0]);dialog=new AlertDialog.Builder(this).setTitle("全部应用").setItems(a,(d,k)->launch(list.get(a[k]))).show();}
  class Tile extends View{
  int n;Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
  Tile(int i){super(Home.this);n=i;p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);}
@@ -56,7 +78,7 @@ public class Home extends Activity {
  case 1:box(c,0,0,48,32,4);p.setStyle(Paint.Style.FILL);Path path=new Path();path.moveTo(24,22);path.lineTo(7,44);path.lineTo(41,44);path.close();c.drawPath(path,p);break;
  case 2:box(c,0,9,48,32,5);line(c,2,9,2,2);line(c,2,2,18,2);line(c,18,2,25,9);break;
  case 3:for(int j=0;j<3;j++){int x=j==1?31:14,y=6+j*16;line(c,1,y,x-6,y);line(c,x+6,y,46,y);c.drawCircle(x,y,5,p);}break;
- case 4:c.drawCircle(22,22,21,p);line(c,17,12,32,22);line(c,32,22,17,32);line(c,17,32,17,12);break;
+ case 4:box(c,4,0,27,46,6);c.drawCircle(17.5f,15,7,p);line(c,14,36,21,36);break;
  case 5:c.drawCircle(22,22,21,p);c.drawOval(13,1,31,43,p);line(c,1,22,43,22);break;
  case 6:box(c,2,12,40,31,4);c.drawArc(12,0,32,24,180,180,false,p);break;
  case 7:for(int i=0;i<4;i++)box(c,i%2*25,i/2*25,16,16,3);break;
