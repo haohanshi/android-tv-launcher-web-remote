@@ -4,6 +4,8 @@
 
 Slate TV replaces the Android TV home screen with a small, ad-free launcher in Simplified Chinese. It serves a paired remote control from the TV itself. A phone or computer on the same trusted network can adjust volume, switch inputs and open apps through a browser. The computer used for installation can disconnect afterward.
 
+[![Download latest release](https://img.shields.io/badge/Download_latest_release-APK-167766)](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/latest) · [SlateHome 1.8.0](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/download/v1.8.0/SlateHome-v1.8.0.apk) · [SHA256SUMS.txt](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/download/v1.8.0/SHA256SUMS.txt)
+
 | Component | Purpose |
 | --- | --- |
 | [SlateHome 1.8](launcher) | Required. Home screen, source picker, pairing screen and web server |
@@ -16,6 +18,26 @@ Slate TV replaces the Android TV home screen with a small, ad-free launcher in S
 **Network privacy.** Use only on a trusted private LAN. The server uses plain HTTP on port 8080. Pairing codes and control tokens can be observed by someone able to read the traffic. Never forward this port or ADB to the internet. The service starts by default and requests startup after boot. See [pairing and revocation](#pairing) to turn it off.
 
 **Upgrading from Qing TV.** The Chinese name remains 清简桌面. The package IDs `local.qing.tvhome` and `local.qing.web` and the example signing directory `.qing-tv-signing` are unchanged. Reuse the original keys for an in-place update. Media navigation permission does not grant Settings access.
+
+## Install a release without compiling
+
+Most users need only **SlateHome-v1.8.0.apk**. Android displays version 1.8. **SlateRemote-v0.3.apk** is an optional app drawer shortcut and cannot run on its own. Skip the source downloads and build tools.
+
+1. Download both APKs and `SHA256SUMS.txt` from the release above into one folder. From that folder, run the command below on macOS or use `sha256sum -c SHA256SUMS.txt` on Linux. Expect OK for both files. If you downloaded only the launcher, compare `shasum -a 256 SlateHome-v1.8.0.apk` with its line in the checksum file. Stop if the digest differs.
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+2. **USB drive** — If the TV supports local APK installation, copy the verified APKs onto a USB drive. In the TV file manager, install SlateHome first and optionally SlateRemote. If prompted, temporarily allow that file manager to install unknown apps and revoke the permission afterward.
+3. **Or use ADB** — Follow the connection steps in section 3. Run these commands in your download folder. The second is optional. Skip the source build and the local build installation commands in section 3.
+
+```bash
+adb install -r SlateHome-v1.8.0.apk
+adb install -r SlateRemote-v0.3.apk
+```
+
+Next, see [switching and restoring Home](#home). You can try the browser remote while keeping your existing home app.
 
 ## 1. Prepare the build tools
 
@@ -83,7 +105,38 @@ adb install -r build/SlateRemote.apk
 adb shell am start -n local.qing.tvhome/.Remote
 ```
 
-The second install is optional. Each installation should print `Success`. Test the pairing screen and use Home to choose **清简桌面**. Only make it permanent after confirming the launcher works. On devices without a chooser, look under Settings → Apps → Default apps → Home. Disable debugging afterward if you no longer need it.
+The second installation is optional. Expect `Success` after each installation.
+
+<a id="home"></a>
+## Switch and restore the default launcher
+
+**Keep the original launcher installed and enabled, with a working remote available.** Note the original selection under Settings → Apps → Default apps → Home app. Names vary by firmware.
+
+1. **Record the original Home app.** If using ADB, run the following before switching. Save the full `package/activity` from the last line. If it shows ResolverActivity, no result or no default, identify the original app in Settings first. A chooser is not a restore target.
+
+```bash
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+```
+
+2. **Preview Slate TV.** Press Home and choose 清简桌面 → Just once, or use the command below. Check navigation, Back, Settings and the source picker.
+
+```bash
+adb shell am start -n local.qing.tvhome/.Home
+```
+
+3. **Set the default.** Press Home again and select 清简桌面 → Always, or choose it in Home app settings. On firmware supporting ADB selection, the commands below do the same. Repeat step 1 to verify `local.qing.tvhome/.Home`. If the manufacturer locks the Home button, keep the original launcher enabled and avoid forcing the change.
+
+```bash
+adb shell cmd package set-home-activity local.qing.tvhome/.Home
+adb shell input keyevent 3
+```
+
+4. **Restore the original.** Select the original app in Home app settings, or replace `ORIGINAL_HOME_COMPONENT` below with the exact component recorded in step 1. Press Home to verify the original works before uninstalling. Disable debugging when finished.
+
+```bash
+adb shell cmd package set-home-activity ORIGINAL_HOME_COMPONENT
+adb shell input keyevent 3
+```
 
 <a id="pairing"></a>
 ## 4. Pair a browser

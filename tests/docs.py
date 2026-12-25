@@ -7,7 +7,7 @@ blocks = []
 for name in ("README.md", "README.zh-CN.md"):
     text = (root / name).read_text(encoding="utf-8")
     commands = re.findall(r"```bash\n(.*?)```", text, re.S)
-    assert len(commands) == 8, name
+    assert len(commands) == 14, name
     blocks.append(commands)
     for link in re.findall(r"\]\(([^)]+)\)", text):
         if link.startswith("#"):

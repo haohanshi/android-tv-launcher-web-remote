@@ -4,6 +4,8 @@
 
 清简桌面是一款无广告的 Android 电视桌面，内置中文网页遥控器。电视直接提供网页服务，同一可信局域网内的手机或电脑可以通过浏览器调节音量、切换信号源和打开应用。安装完成后，无需保持电脑连接。
 
+[![下载最新版本](https://img.shields.io/badge/下载最新版本-APK-167766)](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/latest) · [SlateHome 1.8.0](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/download/v1.8.0/SlateHome-v1.8.0.apk) · [SHA256SUMS.txt](https://github.com/haohanshi/android-tv-launcher-web-remote/releases/download/v1.8.0/SHA256SUMS.txt)
+
 | 组件 | 用途 |
 | --- | --- |
 | [SlateHome 1.8](launcher) | 必装。包含桌面、信号源选择、配对界面和网页服务 |
@@ -16,6 +18,26 @@
 **网络与隐私**　请仅在可信的家庭局域网内使用。服务通过 8080 端口提供明文 HTTP，能读取网络流量的人可能看到配对码和控制令牌。请勿将网页服务或 ADB 端口映射到公网。服务默认开启，并会在电视启动后尝试运行。关闭方法见[浏览器配对与撤销授权](#pairing)。
 
 **从旧版本升级**　Slate TV 的中文名称仍为清简桌面。为兼容旧版，应用包名 `local.qing.tvhome`、`local.qing.web` 和示例密钥目录 `.qing-tv-signing` 均保持不变。请沿用原签名密钥直接更新。已有的多媒体导航授权不会自动开启设置导航。
+
+## 直接安装发布版
+
+大多数用户只需安装 **SlateHome-v1.8.0.apk**。系统显示版本 1.8。可选的 **SlateRemote-v0.3.apk** 只提供应用列表快捷方式，不能独立运行。无需下载源码或安装开发环境。
+
+1. 从上方发布页下载两个 APK 和 `SHA256SUMS.txt` 到同一目录，打开终端进入该目录。macOS 使用下方命令，Linux 也可使用 `sha256sum -c SHA256SUMS.txt`。两个文件都应显示 OK。如果只下载了主程序，可用 `shasum -a 256 SlateHome-v1.8.0.apk` 与校验文件对应行逐字比较。校验失败请勿安装。
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+2. **使用 U 盘**　如果电视支持本地安装应用，将已校验的 APK 复制到 U 盘。打开电视文件管理器，先安装 SlateHome，再按需安装 SlateRemote。如果系统提示授权，仅临时允许该文件管理器安装未知应用，完成后撤销权限。
+3. **或使用 ADB**　按第 3 节建立授权连接，在下载目录执行下列命令。第二条可选。发布版用户跳过源码构建和第 3 节中的本地构建安装命令。
+
+```bash
+adb install -r SlateHome-v1.8.0.apk
+adb install -r SlateRemote-v0.3.apk
+```
+
+安装后请阅读[切换与恢复默认桌面](#home)。如果只想试用网页遥控器，可以保留原桌面。
 
 ## 1. 准备构建环境
 
@@ -83,7 +105,38 @@ adb install -r build/SlateRemote.apk
 adb shell am start -n local.qing.tvhome/.Remote
 ```
 
-第二条安装命令可选。每次安装成功后应显示 `Success`。先测试配对界面，再按主页键选择 **清简桌面**。确认运行正常后再设为默认桌面。如果没有弹出选择窗口，可以查看「设置 → 应用 → 默认应用 → 主屏幕应用」。安装后若不再使用调试功能，请将其关闭。
+第二条安装命令可选。每次安装成功后应显示 `Success`。
+
+<a id="home"></a>
+## 切换与恢复默认桌面
+
+**先保留原桌面和可用的遥控器。** 无需卸载或停用厂商桌面。先在「设置 → 应用 → 默认应用 → 主屏幕应用」记下原桌面名称。不同固件的菜单可能不同。
+
+1. **记录原桌面。** 如使用 ADB，请在切换前运行下列命令，保存最后一行完整的 `包名/活动名`。如果显示 ResolverActivity、没有结果或未设置默认值，请先在系统菜单中确定原桌面。不要将选择器当作恢复目标。
+
+```bash
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+```
+
+2. **先试用。** 按主页键选择「清简桌面 → 仅此一次」，或使用以下命令预览。确认方向键、返回、设置和信号源可以使用。
+
+```bash
+adb shell am start -n local.qing.tvhome/.Home
+```
+
+3. **设为默认。** 再按主页键，选择「清简桌面 → 始终」，或在主屏幕应用设置中选择清简桌面。如果固件支持 ADB 切换，可使用以下命令。再次执行第 1 步确认结果为 `local.qing.tvhome/.Home`。如果厂商锁定了主页键，请保留原桌面，不要强制停用系统组件。
+
+```bash
+adb shell cmd package set-home-activity local.qing.tvhome/.Home
+adb shell input keyevent 3
+```
+
+4. **恢复原桌面。** 在主屏幕应用设置中选择原桌面，或将下方的 `ORIGINAL_HOME_COMPONENT` 替换为第 1 步记录的完整组件名后执行。按主页键确认原桌面可用，再考虑卸载。无需继续调试时，请关闭调试功能。
+
+```bash
+adb shell cmd package set-home-activity ORIGINAL_HOME_COMPONENT
+adb shell input keyevent 3
+```
 
 <a id="pairing"></a>
 ## 4. 浏览器配对与撤销授权
