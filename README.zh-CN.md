@@ -6,12 +6,14 @@
 
 | 组件 | 用途 |
 | --- | --- |
-| [QingHome 1.7](launcher) | 必装。包含桌面、信号源选择、配对界面和网页服务 |
-| [网页界面](launcher/assets/index.html) | 打包在 QingHome 内的中文遥控器 |
-| [QingRemote 0.3](shortcut) | 可选。在应用列表中添加通往配对界面的快捷方式 |
+| [SlateHome 1.8](launcher) | 必装。包含桌面、信号源选择、配对界面和网页服务 |
+| [网页界面](launcher/assets/index.html) | 打包在 SlateHome 内的中文遥控器 |
+| [SlateRemote 0.3](shortcut) | 可选。在应用列表中添加通往配对界面的快捷方式 |
 | [构建脚本](scripts) · [测试](tests) | 在本地构建 APK 并检查遥控器功能 |
 
 **兼容性**　本项目已在搭载海思 Hi3751V350、运行 Android 12 的酷开电视上测试。最低支持 Android API 26。不同电视固件可能限制默认桌面设置、后台服务或应用启动。已验证 HDMI 1 和 HDMI 2，AV视频和多媒体入口取决于具体机型。方向键默认适用于清简桌面。要控制海思文件管理器，请在安卓无障碍设置中开启 **清简桌面 · 多媒体导航**。该可选服务需要窗口内容访问权限，每次导航前会检查前台窗口所属应用，仅在 `com.hisilicon.explorer` 中移动焦点、确认和返回。控件内容不会发送到浏览器。其他应用和播放器不在支持范围内。关闭该服务即可撤销授权。电视进入深度待机后，网络遥控不可用。
+
+**系统设置导航（可选）**　在安卓无障碍设置中单独开启 **清简桌面 · 设置导航**，已配对的浏览器就可以在 `com.android.tv.settings` 中导航和修改设置。服务检查当前窗口所属应用，控件信息仅在电视本地处理。关闭该服务即可撤销授权。此权限不覆盖系统弹窗、厂商菜单或其他应用。
 
 **网络与隐私**　请仅在可信的家庭局域网内使用。服务通过 8080 端口提供明文 HTTP，能读取网络流量的人可能看到配对码和控制令牌。请勿将网页服务或 ADB 端口映射到公网。服务默认开启，并会在电视启动后尝试运行。关闭方法见[浏览器配对与撤销授权](#pairing)。
 
@@ -61,7 +63,7 @@ export REMOTE_PASS_FILE="$KEY_DIR/remote.pass"
 ./scripts/build.sh
 ```
 
-看到两行 `Verified` 表示两个 APK 均通过了[签名验证](https://developer.android.com/tools/apksigner?hl=zh-cn)。输出文件为 `build/QingHome.apk` 和 `build/QingRemote.apk`。依赖安装完成后可离线构建。需要更改输出目录时，设置 `OUTPUT_DIR`。
+看到两行 `Verified` 表示两个 APK 均通过了[签名验证](https://developer.android.com/tools/apksigner?hl=zh-cn)。输出文件为 `build/SlateHome.apk` 和 `build/SlateRemote.apk`。依赖安装完成后可离线构建。需要更改输出目录时，设置 `OUTPUT_DIR`。
 
 ## 3. 连接电视并安装
 
@@ -76,8 +78,8 @@ adb devices -l
 按提示输入调试配对码。目标电视的状态应为 `device`。如显示 `unauthorized`，请在电视上确认电脑的授权请求。若列出多台设备，请在后续命令的 `adb` 后加上 `-s SERIAL`，并将 SERIAL 替换为目标设备的序列号。部分固件不提供无线配对，请使用厂商支持的安装方式。
 
 ```bash
-adb install -r build/QingHome.apk
-adb install -r build/QingRemote.apk
+adb install -r build/SlateHome.apk
+adb install -r build/SlateRemote.apk
 adb shell am start -n local.qing.tvhome/.Remote
 ```
 

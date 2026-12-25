@@ -17,6 +17,6 @@ for alias in home remote; do
   openssl rand -hex 32 > "$dest/$alias.pass"
   keytool -genkeypair -keystore "$dest/$alias.p12" -storetype PKCS12 \
     -storepass:file "$dest/$alias.pass" -alias "$alias" -keyalg RSA \
-    -keysize 3072 -validity 10000 -dname "CN=Qing TV $alias"
+    -keysize 3072 -validity 10000 -dname "CN=Slate TV $alias"
 done
 echo 'Two private signing identities created. Back up both keys and password files securely.'

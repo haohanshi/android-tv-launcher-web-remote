@@ -38,5 +38,5 @@ build_app() {
     echo "Built $output/$name-unsigned.apk"
   fi
 }
-build_app launcher QingHome "${HOME_KEYSTORE:-}" "${HOME_PASS_FILE:-}"
-build_app shortcut QingRemote "${REMOTE_KEYSTORE:-}" "${REMOTE_PASS_FILE:-}"
+build_app launcher SlateHome "${HOME_KEYSTORE:-}" "${HOME_PASS_FILE:-}"
+build_app shortcut SlateRemote "${REMOTE_KEYSTORE:-}" "${REMOTE_PASS_FILE:-}"

@@ -1,17 +1,19 @@
-# Qing TV · Android TV Launcher & Web Remote
+# Slate TV · Android TV Launcher & Web Remote
 
 **English** · [简体中文](README.zh-CN.md)
 
-Qing TV replaces the Android TV home screen with a small, ad-free launcher in Simplified Chinese. It serves a paired remote control from the TV itself. A phone or computer on the same trusted network can adjust volume, switch inputs and open apps through a browser. The computer used for installation can disconnect afterward.
+Slate TV replaces the Android TV home screen with a small, ad-free launcher in Simplified Chinese. It serves a paired remote control from the TV itself. A phone or computer on the same trusted network can adjust volume, switch inputs and open apps through a browser. The computer used for installation can disconnect afterward.
 
 | Component | Purpose |
 | --- | --- |
-| [QingHome 1.7](launcher) | Required. Home screen, source picker, pairing screen and web server |
-| [Web interface](launcher/assets/index.html) | Chinese remote packaged inside QingHome |
-| [QingRemote 0.3](shortcut) | Optional app drawer shortcut to QingHome’s pairing screen |
+| [SlateHome 1.8](launcher) | Required. Home screen, source picker, pairing screen and web server |
+| [Web interface](launcher/assets/index.html) | Chinese remote packaged inside SlateHome |
+| [SlateRemote 0.3](shortcut) | Optional app drawer shortcut to SlateHome’s pairing screen |
 | [Build tools](scripts) · [Tests](tests) | Local APK builds and remote checks |
 
-**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. Arrows work on Qing TV screens. For the HiSilicon media browser, enable **清简桌面 · 多媒体导航** in Android Accessibility settings. This optional service uses Android’s window-content permission to move focus and activate controls only in `com.hisilicon.explorer`. It checks the active window package before navigating and sends no node contents to the browser. Other apps and players are outside its scope. Disable the same service to revoke access. Deep standby stops network access.
+**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. Arrows work on Slate TV screens. For the HiSilicon media browser, enable **清简桌面 · 多媒体导航** in Android Accessibility settings. This optional service uses Android’s window-content permission to move focus and activate controls only in `com.hisilicon.explorer`. It checks the active window package before navigating and sends no node contents to the browser. Other apps and players are outside its scope. Disable the same service to revoke access. Deep standby stops network access.
+
+**TV Settings (optional).** Enable **清简桌面 · 设置导航** separately in Android Accessibility settings. This permits paired browsers to navigate and change settings in `com.android.tv.settings` only. It checks the active window package and keeps control details on the TV. Disable the service to revoke access. Android system dialogs, vendor menus and other apps are outside its scope.
 
 **Network privacy.** Use only on a trusted private LAN. The server uses plain HTTP on port 8080. Pairing codes and control tokens can be observed by someone able to read the traffic. Never forward this port or ADB to the internet. The service starts by default and requests startup after boot. See [pairing and revocation](#pairing) to turn it off.
 
@@ -61,7 +63,7 @@ export REMOTE_PASS_FILE="$KEY_DIR/remote.pass"
 ./scripts/build.sh
 ```
 
-Look for two `Verified` lines from the [APK signing check](https://developer.android.com/tools/apksigner). The outputs are `build/QingHome.apk` and `build/QingRemote.apk`. The build runs offline after the dependencies are installed. Set `OUTPUT_DIR` to change the destination.
+Look for two `Verified` lines from the [APK signing check](https://developer.android.com/tools/apksigner). The outputs are `build/SlateHome.apk` and `build/SlateRemote.apk`. The build runs offline after the dependencies are installed. Set `OUTPUT_DIR` to change the destination.
 
 ## 3. Connect and install
 
@@ -76,8 +78,8 @@ adb devices -l
 Enter the code at the prompt. Confirm the intended TV shows `device`. If it shows `unauthorized`, approve the computer on the TV. If several devices are listed, add `-s SERIAL` after `adb` in each command below. Some TV firmware lacks wireless pairing. Use a manufacturer-supported installation option in that case.
 
 ```bash
-adb install -r build/QingHome.apk
-adb install -r build/QingRemote.apk
+adb install -r build/SlateHome.apk
+adb install -r build/SlateRemote.apk
 adb shell am start -n local.qing.tvhome/.Remote
 ```
 
@@ -110,7 +112,7 @@ Node.js 18+ runs a browser simulation without a TV. The optional Python 3 test t
 
 ## 6. Update or uninstall
 
-For an update, keep the same signing identities and repeat the signed build and install steps. To remove Qing TV, first select the original home app and verify Home still works. Stop the remote and clear pairings. Remove the shortcut only if installed.
+For an update, keep the same signing identities and repeat the signed build and install steps. To remove Slate TV, first select the original home app and verify Home still works. Stop the remote and clear pairings. Remove the shortcut only if installed.
 
 ```bash
 adb uninstall local.qing.web

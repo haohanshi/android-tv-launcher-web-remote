@@ -1,11 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.qing.tvhome" android:versionCode="8" android:versionName="1.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.qing.tvhome" android:versionCode="9" android:versionName="1.8">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="31"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent></queries>
-<application android:label="清简桌面" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+<application android:label="@string/app_name" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 <activity android:name=".Home" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
 <activity android:name=".Remote" android:label="网页遥控器" android:taskAffinity="local.qing.pair" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask"/>
@@ -14,5 +14,9 @@
 <service android:name=".MediaNav" android:label="清简桌面 · 多媒体导航" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
 <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
 <meta-data android:name="android.accessibilityservice" android:resource="@xml/media_nav"/>
+</service>
+<service android:name=".SettingsNav" android:label="清简桌面 · 设置导航" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+<intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+<meta-data android:name="android.accessibilityservice" android:resource="@xml/settings_nav"/>
 </service>
 </application></manifest>
