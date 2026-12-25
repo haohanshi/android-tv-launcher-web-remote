@@ -20,6 +20,10 @@ build_app() {
   javac --release 8 -classpath "$platform" -d "$dir/classes" "$module"/*.java
   "$tools/d8" --lib "$platform" --min-api 26 --output "$dir/dex" "$dir"/classes/local/qing/*/*.class
   if [[ -d $module/assets ]]; then assets=(-A "$module/assets"); fi
+  if [[ -d $module/res ]]; then
+    "$tools/aapt2" compile --dir "$module/res" -o "$dir/res.zip"
+    assets+=("$dir/res.zip")
+  fi
   "$tools/aapt2" link ${assets[@]+"${assets[@]}"} -I "$platform" --manifest "$module/AndroidManifest.xml" -o "$dir/base.zip"
   (cd "$dir/dex" && zip -q ../base.zip classes.dex)
   "$tools/zipalign" -f 4 "$dir/base.zip" "$dir/unsigned.apk"

@@ -153,6 +153,7 @@ public class Remote extends Activity {
     }
     Home h=Home.visible;
     if(h!=null){h.move(k);result[0]="已连接";}
+    else try{result[0]=MediaNav.navigate(k);}catch(RuntimeException unavailable){result[0]="请稍后重试";}
     done.countDown();
    });
    done.await(1500,TimeUnit.MILLISECONDS);return result[0];

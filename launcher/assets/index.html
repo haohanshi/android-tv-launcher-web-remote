@@ -32,7 +32,7 @@ dialog{background:#152c39;border:1px solid #365363;border-radius:24px;color:whit
 <div class="row"><button aria-label="降低音量" data-a="down">−</button><button data-a="mute" id="mute">静音</button><button aria-label="提高音量" class="mint" data-a="up">＋</button></div></div>
 <div class="grid"><button data-a="air">苹果投屏</button><button id="pick">信号源 ▾</button></div>
 <dialog id="sources" aria-label="选择信号源"><header><b>选择信号源</b><button class="link" id="close">取消</button></header>
-<div class="grid"><button data-a="source0">HDMI 1</button><button data-a="source1">HDMI 2</button><button data-a="source2">视频 1 · AV</button><button data-a="source3">视频 2 · AV</button><button data-a="source4" style="grid-column:span 2">多媒体</button></div><div></div></dialog></section><footer><div id="note" role="status"></div>方向键适用于清简桌面、全部应用和配对页面</footer></main>
+<div class="grid"><button data-a="source0">HDMI 1</button><button data-a="source1">HDMI 2</button><button data-a="source2">视频 1 · AV</button><button data-a="source3">视频 2 · AV</button><button data-a="source4" style="grid-column:span 2">多媒体</button></div><div></div></dialog></section><footer><div id="note" role="status"></div>方向键支持清简桌面和已授权的海思文件管理器</footer></main>
 <script>
 const q=s=>document.querySelector(s);let key='',busy=false;try{key=localStorage.tvkey||''}catch(e){}
 function show(){q('#pair').hidden=!!key;q('#remote').hidden=q('#logout').hidden=!key}

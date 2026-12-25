@@ -6,12 +6,12 @@ Qing TV replaces the Android TV home screen with a small, ad-free launcher in Si
 
 | Component | Purpose |
 | --- | --- |
-| [QingHome 1.6](launcher) | Required. Home screen, source picker, pairing screen and web server |
+| [QingHome 1.7](launcher) | Required. Home screen, source picker, pairing screen and web server |
 | [Web interface](launcher/assets/index.html) | Chinese remote packaged inside QingHome |
 | [QingRemote 0.3](shortcut) | Optional app drawer shortcut to QingHome’s pairing screen |
 | [Build tools](scripts) · [Tests](tests) | Local APK builds and remote checks |
 
-**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. The arrows work in Qing TV’s own screens. Deep standby stops network access.
+**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. Arrows work on Qing TV screens. For the HiSilicon media browser, enable **清简桌面 · 多媒体导航** in Android Accessibility settings. This optional service uses Android’s window-content permission to move focus and activate controls only in `com.hisilicon.explorer`. It checks the active window package before navigating and sends no node contents to the browser. Other apps and players are outside its scope. Disable the same service to revoke access. Deep standby stops network access.
 
 **Network privacy.** Use only on a trusted private LAN. The server uses plain HTTP on port 8080. Pairing codes and control tokens can be observed by someone able to read the traffic. Never forward this port or ADB to the internet. The service starts by default and requests startup after boot. See [pairing and revocation](#pairing) to turn it off.
 
