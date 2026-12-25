@@ -11,11 +11,11 @@ Slate TV replaces the Android TV home screen with a small, ad-free launcher in S
 | [SlateRemote 0.3](shortcut) | Optional app drawer shortcut to SlateHome’s pairing screen |
 | [Build tools](scripts) · [Tests](tests) | Local APK builds and remote checks |
 
-**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. Arrows work on Slate TV screens. For the HiSilicon media browser, enable **清简桌面 · 多媒体导航** in Android Accessibility settings. This optional service uses Android’s window-content permission to move focus and activate controls only in `com.hisilicon.explorer`. It checks the active window package before navigating and sends no node contents to the browser. Other apps and players are outside its scope. Disable the same service to revoke access. Deep standby stops network access.
-
-**TV Settings (optional).** Enable **清简桌面 · 设置导航** separately in Android Accessibility settings. This permits paired browsers to navigate and change settings in `com.android.tv.settings` only. It checks the active window package and keeps control details on the TV. Disable the service to revoke access. Android system dialogs, vendor menus and other apps are outside its scope.
+**Compatibility.** Tested on a Coocaa TV with Android 12 and HiSilicon Hi3751V350 hardware. The minimum Android API level is 26. Other firmware may restrict launcher selection, background services or app launches. HDMI 1 and 2 were tested. AV and media shortcuts depend on the device. Deep standby stops network access.
 
 **Network privacy.** Use only on a trusted private LAN. The server uses plain HTTP on port 8080. Pairing codes and control tokens can be observed by someone able to read the traffic. Never forward this port or ADB to the internet. The service starts by default and requests startup after boot. See [pairing and revocation](#pairing) to turn it off.
+
+**Upgrading from Qing TV.** The Chinese name remains 清简桌面. The package IDs `local.qing.tvhome` and `local.qing.web` and the example signing directory `.qing-tv-signing` are unchanged. Reuse the original keys for an in-place update. Media navigation permission does not grant Settings access.
 
 ## 1. Prepare the build tools
 
@@ -94,6 +94,17 @@ The second install is optional. Each installation should print `Success`. Test t
 4. Check the displayed volume. Choose **信号源** to select an input. **苹果投屏** opens [AirShow](https://github.com/omerekelly/airshow) if installed separately. No third-party APKs are included.
 5. Keep using the same browser profile and address to reconnect. **退出本机** forgets the pairing in that browser only. **关闭并清除配对** on the TV stops the server and revokes all pairings. Restart with **启动服务**.
 
+### Arrows, OK and Back
+
+Home, All Apps and the pairing screen work without extra permissions. For either app below, use a TV remote to open **Settings → Accessibility → Installed services**. Menu names vary by firmware. Enable only the service you need.
+
+| Service | Scope | Quick check |
+| --- | --- | --- |
+| 清简桌面 · 多媒体导航 | HiSilicon file manager, `com.hisilicon.explorer` | Open **信号源 → 多媒体**. Move left or right, select a category, then press Back. |
+| 清简桌面 · 设置导航 | TV Settings, `com.android.tv.settings` | Open **系统设置**. Move left or right to **设备偏好设置**, press OK, move up and down, then press Back. |
+
+Both services require Android window-content access. On each key press, the service checks the foreground package and navigates only within its assigned app. It keeps control details on the TV. **Enabling Settings navigation lets every paired browser change TV settings.** Disable either service independently in Accessibility. Other players, vendor menus and system dialogs are outside their scope.
+
 ## 5. Test and troubleshoot
 
 ```bash
@@ -107,6 +118,7 @@ Node.js 18+ runs a browser simulation without a TV. The optional Python 3 test t
 | --- | --- |
 | Browser cannot connect | Wake the TV, reopen 网页遥控器 and check the address. The service looks for a private IPv4 address on eth0 or wlan0. Check guest-network isolation. |
 | Pairing fails | Check the current code. Wait 30 seconds after five failed attempts. Allow local storage and avoid private browsing for persistent pairing. |
+| Volume works but arrows do not | Check the foreground package and its corresponding service above. Some custom controls do not expose focus movement. |
 | Input or casting shortcut fails | Check the target app and [device-specific input IDs](launcher/Home.java). Other brands may use different activities. |
 | Update fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE | Rebuild with the original signing identity. Uninstalling loses app data and pairing state. |
 
