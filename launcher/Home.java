@@ -25,13 +25,13 @@ public class Home extends Activity {
  label("我的电视",82,65,350,62,41,Color.WHITE);
  TextClock clock=new TextClock(this);text(clock,32,Color.WHITE);clock.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);clock.setFormat12Hour("HH:mm");clock.setFormat24Hour("HH:mm");put(clock,1020,64,178,62);
  TextClock date=new TextClock(this);text(date,19,0xffacc6cc);date.setFormat12Hour("M月d日  EEEE");date.setFormat24Hour("M月d日  EEEE");date.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);put(date,720,68,354,56);
- for(int i:new int[]{0,1,4,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==7)apps();else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==4?0:i==7?3:i-1)*284,386,264,176);if(i==0)first=tile;}
+ for(int i:new int[]{0,1,4,2,3,7}){final int n=i;View tile=new Tile(i);tile.setFocusable(true);tile.setOnClickListener(v->{if(n==7)apps();else if(n==4)startActivity(new Intent(this,Remote.class));else launch(packages[n]);});tile.setContentDescription(names[i]);if(i<2)put(tile,82+i*568,169,548,196);else put(tile,82+(i==4?0:i==7?3:i-1)*284,386,264,176);if(i==0)first=tile;}
  label("方向键选择     ·     确认键打开",82,600,700,50,18,0xffabc1ca);
  first.requestFocus();
  }
  AlertDialog dialog;
- BroadcastReceiver nav=new BroadcastReceiver(){ public void onReceive(Context context,Intent intent){
-  int k=intent.getIntExtra("key",0);
+ static Home visible;
+ void move(int k){
   if(k!=4&&(k<19||k>23))return;
   if(dialog!=null&&dialog.isShowing()){
    if(k==4)dialog.dismiss();
@@ -40,17 +40,17 @@ public class Home extends Activity {
     if(k==23)l.performItemClick(l.getSelectedView(),pos,l.getItemIdAtPosition(pos));
     else if(k==19||k==20)l.setSelection(Math.max(0,Math.min(l.getCount()-1,pos+(k==19?-1:1))));
    }
-   setResultCode(1);return;
+   return;
   }
   if(!hasWindowFocus())return;
   View f=getCurrentFocus();
   if(k==4||f==null)first.requestFocus();
   else if(k==23)f.performClick();
   else {View next=f.focusSearch(new int[]{View.FOCUS_UP,View.FOCUS_DOWN,View.FOCUS_LEFT,View.FOCUS_RIGHT}[k-19]);if(next!=null)next.requestFocus();}
-  setResultCode(1);
- }};
- public void onResume(){super.onResume();registerReceiver(nav,new IntentFilter("local.qing.web.KEY"),"local.qing.web.NAV",null);}
- public void onPause(){unregisterReceiver(nav);super.onPause();}
+  
+ }
+ public void onResume(){super.onResume();visible=this;Remote.auto(this);}
+ public void onPause(){visible=null;super.onPause();}
  public void onBackPressed(){first.requestFocus();}
  void launch(String pkg){
  try{Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i==null)i=getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
@@ -61,7 +61,7 @@ public class Home extends Activity {
  for(String cat:new String[]{Intent.CATEGORY_LAUNCHER,Intent.CATEGORY_LEANBACK_LAUNCHER})
  for(ResolveInfo r:getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat),0)){
  String id=r.activityInfo.packageName;if(id.equals("com.android.traceur"))continue;
- list.put(id.equals("com.dangbei.mimir.lightos.launcher")?"原版桌面":r.loadLabel(getPackageManager()).toString(),id);}
+ list.put(id.equals("local.qing.web")?"网页遥控器":id.equals("com.dangbei.mimir.lightos.launcher")?"原版桌面":r.loadLabel(getPackageManager()).toString(),id);}
  String[] a=list.keySet().toArray(new String[0]);dialog=new AlertDialog.Builder(this).setTitle("全部应用").setItems(a,(d,k)->launch(list.get(a[k]))).show();}
  class Tile extends View{
  int n;Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);

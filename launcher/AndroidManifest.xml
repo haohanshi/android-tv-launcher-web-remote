@@ -1,7 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.qing.tvhome" android:versionCode="3" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.qing.tvhome" android:versionCode="5" android:versionName="1.4">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="31"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent></queries>
 <application android:label="清简桌面" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 <activity android:name=".Home" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true">
-<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
-</activity></application></manifest>
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
+<activity android:name=".Remote" android:label="网页遥控器" android:taskAffinity="local.qing.pair" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask"/>
+<service android:name=".Remote$Server" android:exported="false" android:stopWithTask="false"/>
+<receiver android:name=".Remote$Start" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+</application></manifest>

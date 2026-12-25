@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1b25"><title>网页遥控器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#183944,transparent 70%),#0d1b25;color:#eef8fc;font:16px system-ui;min-height:100vh}main{max-width:440px;margin:auto;padding: max(36px,env(safe-area-inset-top)) 22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:29px;margin:12px 0 26px}small,p{color:#acc6d1}button,input{border:0;border-radius:18px;font:inherit;color:inherit;background:#233b4c;padding:18px;width:100%;touch-action:manipulation;cursor:pointer}button:active{filter:brightness(1.4);transform:scale(.97)}input{text-align:center;background:#0c1a24;letter-spacing:.2em;font-size:26px;margin-bottom:14px}.mint{background:#b3f4e1;color:#0c3533;font-weight:650}.card{background:#182d3b;border-radius:26px;padding:22px;margin:10px 0 16px}.row button{font-size:26px;min-height:72px;padding:12px}.row button#mute{font-size:16px}#vol{font-size:52px;letter-spacing:-2px}#bar{height:6px;background:#335264;margin:18px 0 24px;border-radius:6px;overflow:hidden}#fill{height:100%;background:#a9f5df}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid button{min-height:86px}.grid button:first-child{grid-column:span 2;background:#30645f}.link{width:auto;background:none;color:#afc6d2;font-size:14px;padding:8px}footer{text-align:center;color:#b4cbd5;margin:20px 0;font-size:14px}#note{min-height:22px;color:#acecde}
+
+main{padding-top:max(18px,env(safe-area-inset-top))}h1{font-size:25px;margin:6px 0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 12px}
+.pad button{display:grid;place-items:center;padding:0;min-height:clamp(52px,8vh,76px);background:#28485a}
+.pad [data-a=ok]{background:#aff3dd;color:#112e34;font-weight:700;font-size:20px}
+.pad [data-a=nav-up],.pad [data-a=nav-down]{grid-column:2}
+.pad [data-a=nav-left]{grid-column:1}
+.pad i{width:14px;height:14px;border:solid #e9fcff;border-width:3px 3px 0 0;display:block;transform:rotate(var(--r))}
+.grid{gap:8px}.grid button,.grid button:first-child{min-height:50px;padding:12px;grid-column:auto}
+.grid [data-a=home]{background:#30645f}
+#remote .card{padding:12px 18px;margin:12px 0}
+.row button{min-height:50px;padding:6px}
+#vol{font-size:25px;letter-spacing:0}
+#bar{margin:6px 0 12px;height:4px}
+footer{margin:12px 0;font-size:13px}
+button:focus-visible{outline:3px solid #a4e8e4}
+</style><main><small>清简桌面　/　局域网</small><header><h1>电视遥控器</h1><button id="logout" class="link" hidden>退出本机</button></header>
+<form id="pair" class="card"><p>输入电视上显示的六位配对码</p><input aria-label="配对码" inputmode="numeric" autocomplete="off" required maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button class="mint">连接电视</button></form>
+<section id="remote" hidden>
+<div class="pad" aria-label="方向键">
+<button data-a="nav-up" aria-label="上"><i style="--r:-45deg"></i></button>
+<button data-a="nav-left" aria-label="左"><i style="--r:-135deg"></i></button>
+<button data-a="ok" aria-label="确认">确认</button>
+<button data-a="nav-right" aria-label="右"><i style="--r:45deg"></i></button>
+<button data-a="nav-down" aria-label="下"><i style="--r:135deg"></i></button>
+</div><div class="grid"><button data-a="home">主页</button><button data-a="back">返回</button></div><div class="card"><header><small>扬声器音量</small><button class="link" data-a="state">刷新</button></header><strong id="vol">–</strong> <small id="max"></small><div id="bar"><div id="fill"></div></div>
+<div class="row"><button aria-label="降低音量" data-a="down">−</button><button data-a="mute" id="mute">静音</button><button aria-label="提高音量" class="mint" data-a="up">＋</button></div></div>
+<div class="grid"><button data-a="air">苹果投屏</button><button data-a="tv">电视信号</button></div></section><footer><div id="note" role="status"></div>方向键适用于清简桌面、全部应用和配对页面</footer></main>
+<script>
+const q=s=>document.querySelector(s);let key=localStorage.tvkey||'',busy=false;
+function show(){q('#pair').hidden=!!key;q('#remote').hidden=q('#logout').hidden=!key}
+function clearKey(){clearTimeout(retry);key='';localStorage.removeItem('tvkey');show()}
+let retry;
+function reconnect(){
+ clearTimeout(retry);
+ if(key)retry=setTimeout(()=>action('state'),3000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key)action('state')});
+window.addEventListener('online',()=>{if(key)action('state')});
+async function action(a){
+ if(busy)return;clearTimeout(retry);busy=true;let note=q('#note');note.textContent='连接中…';
+ try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
+ let r=await fetch('/'+a,{method:'POST',headers:{'X-Remote':a==='pair'?q('input').value:key},signal:ctl.signal});clearTimeout(t);
+ if(r.status===401){clearKey();note.textContent=a==='pair'?'配对码错误':'请重新配对';return}
+ if(r.status===429){note.textContent='请在 30 秒后重试';return}
+ if(!r.ok)throw Error();let v=await r.text();
+ if(a==='pair'){localStorage.tvkey=key=v;q('input').value='';show();busy=false;return action('state')}
+ let [n,m,b]=v.split(',');if(m){q('#vol').textContent=n;q('#max').textContent='/ '+m;q('#fill').style.width=100*n/m+'%';q('#mute').textContent=b==='true'?'取消静音':'静音';note.textContent=b==='true'?'已静音':'已连接'}else note.textContent=v;
+ }catch(e){note.textContent=key?'连接中断，正在自动重连…':'无法连接，请检查电视和网络';reconnect()}finally{busy=false}
+}
+q('#pair').onsubmit=e=>{e.preventDefault();action('pair')};q('#logout').onclick=()=>{clearKey();q('#note').textContent='已退出本机'};
+document.addEventListener('keydown',e=>{
+ if(!key||e.altKey||e.ctrlKey||e.metaKey)return;
+ const a=({ArrowUp:'nav-up',ArrowDown:'nav-down',ArrowLeft:'nav-left',ArrowRight:'nav-right',Escape:'back',Enter:'ok'})[e.key];
+ if(a){e.preventDefault();if(!e.repeat||a.startsWith('nav-'))action(a)}
+});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));show();if(key)action('state');
+</script></html>
