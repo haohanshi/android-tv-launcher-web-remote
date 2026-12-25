@@ -18,7 +18,9 @@ main{padding-top:max(18px,env(safe-area-inset-top))}h1{font-size:25px;margin:6px
 footer{margin:12px 0;font-size:13px}
 button:focus-visible{outline:3px solid #a4e8e4}
 </style><main><small>清简桌面　/　局域网</small><header><h1>电视遥控器</h1><button id="logout" class="link" hidden>退出本机</button></header>
-<form id="pair" class="card"><p>输入电视上显示的六位配对码</p><input aria-label="配对码" inputmode="numeric" autocomplete="off" required maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button class="mint">连接电视</button></form>
+<form id="pair" class="card"><button type="button" id="display">在电视上显示配对码</button>
+<p style="font-size:14px;line-height:1.6">投屏时也可使用，无需切换画面。输入电视上的六位数字，配对后本浏览器会自动重连。</p>
+<div role="status" id="hint" style="color:#b3f4e1;font-size:14px;margin-bottom:12px"></div><input aria-label="配对码" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" pattern="[0-9]{6}" placeholder="······"><button class="mint">连接电视</button></form>
 <section id="remote" hidden>
 <div class="pad" aria-label="方向键">
 <button data-a="nav-up" aria-label="上"><i style="--r:-45deg"></i></button>
@@ -30,9 +32,9 @@ button:focus-visible{outline:3px solid #a4e8e4}
 <div class="row"><button aria-label="降低音量" data-a="down">−</button><button data-a="mute" id="mute">静音</button><button aria-label="提高音量" class="mint" data-a="up">＋</button></div></div>
 <div class="grid"><button data-a="air">苹果投屏</button><button data-a="tv">电视信号</button></div></section><footer><div id="note" role="status"></div>方向键适用于清简桌面、全部应用和配对页面</footer></main>
 <script>
-const q=s=>document.querySelector(s);let key=localStorage.tvkey||'',busy=false;
+const q=s=>document.querySelector(s);let key='',busy=false;try{key=localStorage.tvkey||''}catch(e){}
 function show(){q('#pair').hidden=!!key;q('#remote').hidden=q('#logout').hidden=!key}
-function clearKey(){clearTimeout(retry);key='';localStorage.removeItem('tvkey');show()}
+function clearKey(){q('#hint').textContent='';clearTimeout(retry);key='';try{localStorage.removeItem('tvkey')}catch(e){}show()}
 let retry;
 function reconnect(){
  clearTimeout(retry);
@@ -47,10 +49,24 @@ async function action(a){
  if(r.status===401){clearKey();note.textContent=a==='pair'?'配对码错误':'请重新配对';return}
  if(r.status===429){note.textContent='请在 30 秒后重试';return}
  if(!r.ok)throw Error();let v=await r.text();
- if(a==='pair'){localStorage.tvkey=key=v;q('input').value='';show();busy=false;return action('state')}
+ if(a==='pair'){key=v;try{localStorage.tvkey=v}catch(e){}q('input').value='';show();busy=false;return action('state')}
  let [n,m,b]=v.split(',');if(m){q('#vol').textContent=n;q('#max').textContent='/ '+m;q('#fill').style.width=100*n/m+'%';q('#mute').textContent=b==='true'?'取消静音':'静音';note.textContent=b==='true'?'已静音':'已连接'}else note.textContent=v;
  }catch(e){note.textContent=key?'连接中断，正在自动重连…':'无法连接，请检查电视和网络';reconnect()}finally{busy=false}
 }
+q('#display').onclick=async()=>{
+ const btn=q('#display'),hint=q('#hint');btn.disabled=true;hint.textContent='正在请求配对码…';
+ let wait=15;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
+ try{
+  const r=await fetch('/show-code',{method:'POST',headers:{'X-Remote':'display'},signal:ctl.signal});
+  if(r.status===429){hint.textContent='请求过于频繁，请稍后重试。';return}
+  if(!r.ok)throw Error();
+  const sec=await r.text();hint.textContent='请看电视屏幕，配对码在 '+sec+' 秒内有效。';
+  q('input').focus();
+ }catch(e){hint.textContent='电视暂时无法连接，请检查网络后重试。';wait=3}
+ finally{clearTimeout(t);btn.textContent='重新显示（'+wait+'）';const tick=setInterval(()=>{
+ if(--wait>0)btn.textContent='重新显示（'+wait+'）';
+ else{clearInterval(tick);btn.disabled=false;btn.textContent='在电视上显示配对码'}},1000)}
+};
 q('#pair').onsubmit=e=>{e.preventDefault();action('pair')};q('#logout').onclick=()=>{clearKey();q('#note').textContent='已退出本机'};
 document.addEventListener('keydown',e=>{
  if(!key||e.altKey||e.ctrlKey||e.metaKey)return;

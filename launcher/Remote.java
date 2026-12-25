@@ -49,6 +49,12 @@ public class Remote extends Activity {
   ServerSocket sock; SecureRandom random=new SecureRandom();
   ThreadPoolExecutor pool=new ThreadPoolExecutor(3,3,10,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(8));
   String host,token; AudioManager audio;byte[] html;int failures;long locked;long id;
+  volatile String temporary="";volatile long expires;long nextPrompt;
+  Handler main=new Handler(Looper.getMainLooper());
+  void prompt(String code){
+   if(id!=generation||!code.equals(temporary)||SystemClock.elapsedRealtime()>=expires)return;
+   Toast.makeText(this,"网页遥控器配对码  "+code.substring(0,3)+" "+code.substring(3),Toast.LENGTH_LONG).show();
+  }
   public IBinder onBind(Intent i){return null;}
   public void onCreate(){
    super.onCreate();id=++generation;active=true;
@@ -109,11 +115,25 @@ public class Remote extends Activity {
     if(req[0].equals("GET")&&req[1].equals("/")){reply(s,200,"text/html",html);return;}
     if(!req[0].equals("POST")||!("http://"+host).equals(m.get("origin"))){send(s,403,"");return;}
     String auth=m.get("x-remote");
+    if(req[1].equals("/show-code")&&"display".equals(auth)){
+     synchronized(this){
+      long now=SystemClock.elapsedRealtime();
+      if(now<nextPrompt||now<locked){send(s,429,"请稍后再试");return;}
+      if(temporary.isEmpty()||expires-now<20000){
+       do{temporary=String.format(Locale.US,"%06d",random.nextInt(1000000));}while(temporary.equals(pin));
+       expires=now+90000;
+      }
+      String code=temporary;nextPrompt=now+15000;
+      main.post(()->prompt(code));main.postDelayed(()->prompt(code),3700);
+      send(s,200,String.valueOf((expires-now)/1000));return;
+     }
+    }
     if(req[1].equals("/pair")){
      synchronized(this){
       if(SystemClock.elapsedRealtime()<locked){send(s,429,"");return;}
-      if(pin.isEmpty()||!pin.equals(auth)){if(++failures>=5){locked=SystemClock.elapsedRealtime()+30000;failures=0;}send(s,401,"");return;}
-      failures=0;send(s,200,token);return;
+      boolean oneTime=!temporary.isEmpty()&&temporary.equals(auth)&&SystemClock.elapsedRealtime()<expires;
+      if(!oneTime&&(pin.isEmpty()||!pin.equals(auth))){if(++failures>=5){locked=SystemClock.elapsedRealtime()+30000;failures=0;}send(s,401,"");return;}
+      if(oneTime){temporary="";expires=0;}failures=0;send(s,200,token);return;
      }
     }
     if(!token.equals(auth)||generation!=id){send(s,401,"");return;}
